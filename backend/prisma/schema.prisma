@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(uuid())
+  name        String
+  email       String    @unique
+  password    String
+  role        String    @default("user")
+  companyName String?
+  companyLogo String?
+  createdAt   DateTime  @default(now())
+  projects    Project[]
+}
+
+model Project {
+  id         String      @id @default(uuid())
+  name       String
+  address    String
+  imageUrl   String?
+  userId     String
+  createdAt  DateTime    @default(now())
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plans      Plan[]
+  siteVisits SiteVisit[]
+
+  @@index([userId])
+}
+
+model Plan {
+  id         String      @id @default(uuid())
+  name       String
+  imageUrl   String
+  projectId  String
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  siteVisits SiteVisit[]
+
+  @@index([projectId])
+}
+
+model SiteVisit {
+  id        String   @id @default(uuid())
+  title     String
+  createdAt DateTime @default(now())
+  projectId String
+  planId    String?
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan      Plan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  pins      Pin[]
+
+  @@index([projectId])
+  @@index([planId])
+}
+
+model Pin {
+  id              String   @id @default(uuid())
+  x               Float
+  y               Float
+  angle           Float    @default(0)
+  title           String
+  trade           String
+  observationType String
+  status          String   @default("Open")
+  assignedTo      String?
+  notes           String?
+  siteVisitId     String
+  siteVisit       SiteVisit @relation(fields: [siteVisitId], references: [id], onDelete: Cascade)
+  photos          PinPhoto[]
+
+  @@index([siteVisitId])
+}
+
+model PinPhoto {
+  id       String @id @default(uuid())
+  imageUrl String
+  pinId    String
+  pin      Pin    @relation(fields: [pinId], references: [id], onDelete: Cascade)
+
+  @@index([pinId])
+}
